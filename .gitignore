@@ -1,0 +1,25 @@
+.vercel/
+node_modules/
+wordpress/wp-config.php
+
+# Local WordPress database & dumps (contain user password hashes — never commit)
+_wp.sqlite
+_wp_final.sqlite
+_db_dump.sql
+_db_sqlite.sql
+wordpress/wp-content/database/
+*.sqlite
+*.sqlite-journal
+
+# Local build artifacts / scratch files
+_sqlite_plugin.zip
+_wptest/
+_dump_err.txt
+_m2s_err.txt
+_env_prod.txt
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+*.log

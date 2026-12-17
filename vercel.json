@@ -1,0 +1,31 @@
+{
+  "routes": [
+    {
+      "src": "^/((?:wp-admin|wp-includes|wp-content/(?:plugins|themes|mu-plugins|uploads))/.+)\\.(css|js|mjs|map|svg|png|gif|jpg|jpeg|webp|avif|ico|woff|woff2|otf|ttf|mp4|webm|mp3|pdf)$",
+      "headers": {
+        "Cache-Control": "public, max-age=864000, s-maxage=864000"
+      },
+      "continue": true
+    },
+    {
+      "src": "^/((?:wp-admin|wp-includes|wp-content/(?:plugins|themes|mu-plugins|uploads))/.+)\\.(css|js|mjs|map|svg|png|gif|jpg|jpeg|webp|avif|ico|woff|woff2|otf|ttf|mp4|webm|mp3|pdf)$",
+      "dest": "/wordpress/$1.$2"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/api/vercel.js"
+    }
+  ],
+  "functions": {
+    "api/vercel.js": {
+      "includeFiles": "{wordpress/**,node_modules/serverlesswp/{wordpress-assets,php-files}/**}",
+      "excludeFiles": "{wordpress/wp-content/themes/{ccjsite,twentytwentythree,twentytwentyfour,ipsum}/**,wordpress/wp-content/plugins/akismet/**,wordpress/wp-content/wordpress/**,wordpress/wp-content/uploads/**}",
+      "maxDuration": 60
+    }
+  },
+  "build": {
+    "env": {
+      "NODEJS_AWS_HANDLER_NAME": "handler"
+    }
+  }
+}

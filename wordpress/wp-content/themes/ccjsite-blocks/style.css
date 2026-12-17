@@ -1,0 +1,13 @@
+/*
+Theme Name: CCJ Site Blocks (child of Twenty Twenty-Five)
+Theme URI: https://ccjsite.com/
+Author: CCJ Information Technology
+Description: Child of Twenty Twenty-Five. Your old design, rebuilt with standard blocks so you can edit everything in the block editor and the Site Editor.
+Template: twentytwentyfive
+Version: 1.0.0
+License: GNU General Public License v2 or later
+Text Domain: ccjsite-blocks
+*/
+
+/* All design styles live in assets/ccj.css (your original stylesheet,
+   loaded by functions.php after the parent theme). */

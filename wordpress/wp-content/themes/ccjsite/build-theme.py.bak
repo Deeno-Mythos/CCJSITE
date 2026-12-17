@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+"""Build the ccjsite WordPress theme from the static site, verbatim.
+
+Design/animation code (styles.css, script.js, markup) is copied byte-for-byte
+where possible. Only three unavoidable WordPress adaptations are made:
+1. <head>: static meta/link tags -> wp_head(), theme stylesheet enqueued.
+2. assets/... paths -> theme URI (images stay in assets/ inside the theme).
+3. Closing scripts -> wp_footer() + enqueued GSAP/script.js in functions.php.
+The inline pre-paint theme-picker script stays inline, exactly as-is, so
+dark/light mode and the animate-on class behave identically.
+"""
+import pathlib, shutil, re, sys
+
+root = pathlib.Path(__file__).resolve().parents[4]  # project root
+theme = root / "wordpress" / "wp-content" / "themes" / "ccjsite"
+theme.mkdir(parents=True, exist_ok=True)
+(theme / "assets").mkdir(exist_ok=True)
+
+html = (root / "index.html").read_text(encoding="utf-8")
+css = (root / "styles.css").read_text(encoding="utf-8-sig")  # drop BOM
+js_bytes = (root / "script.js").read_bytes()
+
+# --- styles.css: WordPress theme header (required) + one relative asset URL fix ---
+theme_header = (
+    "/*\n"
+    "Theme Name: ccjsite\n"
+    "Theme URI: https://ccjsite.com/\n"
+    "Author: CCJ Information Technology\n"
+    "Description: ccjsite website — web, video and marketing. Design and animations unchanged from the static site.\n"
+    "Version: 1.0.0\n"
+    "License: GNU General Public License v2 or later\n"
+    "Text Domain: ccjsite\n"
+    "*/\n\n"
+)
+css_out = css.replace('url("assets/hero.jpg")', 'url("../assets/hero.jpg")')
+assert 'url("../assets/hero.jpg")' in css_out
+(theme / "style.css").write_bytes((theme_header + css_out).encode("utf-8"))
+(theme / "script.js").write_bytes(js_bytes)  # byte-identical to the original
+
+# --- split index.html into header / front-page / footer -------------------
+# Header: doctype .. end of </header>
+header_end = html.index("</header>") + len("</header>")
+footer_start = html.index('<div class="service-modal"')
+header = html[:header_end]
+body = html[header_end:footer_start]
+footer = html[footer_start:]
+
+def uri(p):  # assets/x -> theme URI
+    return "<?php echo esc_url( get_template_directory_uri() ); ?>/" + p
+
+# 1) <head>: drop static stylesheet link (enqueued instead), add wp_head()
+header = header.replace('<link rel="stylesheet" href="styles.css" />\n', "")
+assert "styles.css" not in header
+header = header.replace("</head>", "<?php wp_head(); ?>\n</head>")
+# <html ...> -> dynamic, keeps lang + data-mode="light" default for the inline picker
+header = header.replace('<html lang="en" data-mode="light">',
+                        '<html <?php language_attributes(); ?> data-mode="light">')
+# title: let WordPress render it (wp_head does), drop the static one
+header = re.sub(r'\s*<title>.*?</title>\n', '\n', header, count=1)
+# og:image / twitter:image / canonical: point preview at the theme copy (was /assets/preview.jpg)
+header = header.replace("https://ccjsite.com/assets/preview.jpg",
+                        "<?php echo esc_url( get_template_directory_uri() ); ?>/assets/preview.jpg")
+
+# 2) body + header asset paths -> theme URI
+def fix_paths(s):
+    s = s.replace('src="assets/', 'src="<?php echo esc_url( get_template_directory_uri() ); ?>/assets/')
+    s = s.replace("url('assets/", "url('<?php echo esc_url( get_template_directory_uri() ); ?>/assets/")
+    return s
+
+# Remove static script tags BEFORE fix_paths (so the strings still match).
+footer = footer.replace(
+    '  <script src="assets/gsap.min.js"></script>\n'
+    '  <script src="assets/ScrollTrigger.min.js"></script>\n'
+    '  <script src="script.js"></script>\n', "")
+assert "gsap.min.js" not in footer and 'src="script.js"' not in footer, footer[-500:]
+footer = footer.replace("</body>", "<?php wp_footer(); ?>\n</body>")
+
+header, body, footer = fix_paths(header), fix_paths(body), fix_paths(footer)
+
+(theme / "header.php").write_text("<?php\n/**\n * Site header: utility bar, brand, nav, theme toggle.\n * Markup identical to the static index.html; only asset URLs and\n * wp_head() are WordPress. The inline theme-picker runs before\n * first paint, exactly as before, so there is no flash.\n */\n?>\n" + header, encoding="utf-8")
+(theme / "front-page.php").write_text("<?php\n/**\n * Front page: hero, services, about, videos, team, pricing, FAQ,\n * contact and legal sections. Markup and classes are unchanged\n * from the static site, so styles.css and script.js (GSAP\n * ScrollTrigger pin, reveals, modal, theme toggle) work as-is.\n */\nget_header();\n?>\n" + body + "<?php\nget_footer();\n", encoding="utf-8")
+(theme / "footer.php").write_text("<?php\n/**\n * Service modal, site footer, wp_footer() (enqueues GSAP + script.js).\n */\n?>\n" + footer, encoding="utf-8")
+
+# index.php fallback (required by WP; front-page.php handles the home page)
+(theme / "index.php").write_text(
+    "<?php\n/** Fallback template. Home uses front-page.php. */\nget_header();\n"
+    "while ( have_posts() ) { the_post(); the_content(); }\n"
+    "get_footer();\n", encoding="utf-8")
+
+# functions.php — enqueue the SAME css/js, in the SAME order, footer scripts
+(theme / "functions.php").write_text('''<?php
+/**
+ * ccjsite theme setup.
+ *
+ * Enqueues the original styles.css and script.js unchanged, plus the
+ * original GSAP files, in the original order (gsap -> ScrollTrigger ->
+ * script.js) and in the footer, exactly like the static index.html.
+ * This preserves every animation: services pin/scrub, scroll reveals,
+ * theme toggle, modal, price switch and header state.
+ */
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+function ccjsite_setup() {
+	add_theme_support( 'title-tag' );
+	add_theme_support( 'automatic-feed-links' );
+}
+add_action( 'after_setup_theme', 'ccjsite_setup' );
+
+function ccjsite_enqueue_assets() {
+	$dir = get_template_directory();
+	$uri = get_template_directory_uri();
+
+	wp_enqueue_style(
+		'ccjsite-style',
+		$uri . '/style.css',
+		array(),
+		file_exists( $dir . '/style.css' ) ? filemtime( $dir . '/style.css' ) : '1.0.0'
+	);
+
+	$gsap_ver = file_exists( $dir . '/assets/gsap.min.js' ) ? filemtime( $dir . '/assets/gsap.min.js' ) : '1.0.0';
+
+	wp_enqueue_script( 'ccjsite-gsap', $uri . '/assets/gsap.min.js', array(), $gsap_ver, true );
+	wp_enqueue_script(
+		'ccjsite-scrolltrigger',
+		$uri . '/assets/ScrollTrigger.min.js',
+		array( 'ccjsite-gsap' ),
+		file_exists( $dir . '/assets/ScrollTrigger.min.js' ) ? filemtime( $dir . '/assets/ScrollTrigger.min.js' ) : '1.0.0',
+		true
+	);
+	wp_enqueue_script(
+		'ccjsite-script',
+		$uri . '/script.js',
+		array( 'ccjsite-scrolltrigger' ),
+		file_exists( $dir . '/script.js' ) ? filemtime( $dir . '/script.js' ) : '1.0.0',
+		true
+	);
+}
+add_action( 'wp_enqueue_scripts', 'ccjsite_enqueue_assets' );
+''', encoding="utf-8")
+
+# screenshot placeholder (optional in WP, avoids theme warning)
+src_shot = root / "assets" / "preview.jpg"
+if src_shot.exists():
+    shutil.copy2(src_shot, theme / "screenshot.jpg")
+
+# --- copy assets (images + GSAP). Skip hero.mp4 (13 MB, unused by the page) ---
+for f in (root / "assets").iterdir():
+    if f.is_file() and f.name != "hero.mp4":
+        shutil.copy2(f, theme / "assets" / f.name)
+
+print("theme written to", theme)
+for p in sorted(theme.rglob("*")):
+    if p.is_file():
+        print(" ", p.relative_to(theme), p.stat().st_size)

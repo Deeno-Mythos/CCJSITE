@@ -1,0 +1,36 @@
+/* Editor only. These rules shape the editing canvas only; the live
+   site is untouched.
+
+   In the editor there is no data-mode attribute, so without this the
+   canvas falls back to dark header/footer text on light bands. Force
+   the light tokens in the editor so it matches the live light site,
+   and stop the fixed header from covering content while editing. */
+html { --bg:#ffffff; --bg-alt:#f6f7f9; --card:#ffffff; --surface:#f2f3f5; --surface-2:#eceef2; --ink:#12161c; --ink-2:#4a525e; --muted:#6a727e; --faint:#99a1af; --line:rgba(12,16,22,0.09); --accent:#d4202f; --accent-text:#b21a27; --inverse-bg:#0b0f14; --inverse-ink:#ffffff; --inverse-muted:#a2a9b4; color-scheme:light; }
+body { color:var(--ink-2); }
+.site-header { position:static !important; }
+main { padding-top:0 !important; }
+.site-header.is-scrolled .utility { max-height:none; opacity:1; }
+/* reveal animations stay off while editing so nothing hides */
+html.animate-on .reveal { opacity:1 !important; transform:none !important; }
+/* helper texts that are hidden on the live site */
+.service-desc { display:block !important; color:#8a919c; font-size:12px; border-top:1px dashed #c6ccd4; padding-top:4px; }
+/* In the editor, show every card at once (no horizontal scroll) so the
+   blocks stay clickable and easy to edit. */
+.services-viewport { overflow: visible !important; }
+.services-track { flex-wrap: wrap !important; gap: 12px !important; }
+/* the editor makes every block position:relative; restore the absolute
+   layout the cards use (number badge, card text, price badge, duration) */
+.editor-styles-wrapper .service-num,
+.editor-styles-wrapper .service-body,
+.editor-styles-wrapper .video-duration,
+.editor-styles-wrapper .badge { position:absolute !important; }
+/* the raw HTML block holding the play circle is a positioned wrapper in
+   the editor; let the circle centre on the thumbnail instead */
+.editor-styles-wrapper .video-thumb .wp-block-html { position:static !important; }
+/* the parent theme's base type loads after the theme CSS in the editor;
+   put the site's own base type back (html prefix beats the theme rule,
+   but stays weaker than the theme's class rules) */
+html body { font-family:var(--font-body); font-size:17px; font-weight:300; line-height:1.64; }
+html h1, html h2, html h3, html h4 { margin:0; color:var(--ink); font-family:var(--font-display); font-weight:700; line-height:1.2; letter-spacing:-0.02em; text-wrap:balance; }
+html h2 { font-size:clamp(26px, 3.2vw, 40px); line-height:1.18; max-width:20ch; }
+html h3 { font-size:22px; }

@@ -1,0 +1,82 @@
+{
+ "$schema": "https://schemas.wp.org/wp/6.7/theme.json",
+ "version": 3,
+ "settings": {
+  "appearanceTools": true,
+  "layout": {
+   "contentSize": "1150px",
+   "wideSize": "1150px"
+  },
+  "color": {
+   "defaultPalette": false,
+   "palette": [
+    {
+     "slug": "base",
+     "name": "Base (white)",
+     "color": "#ffffff"
+    },
+    {
+     "slug": "contrast",
+     "name": "Contrast (ink)",
+     "color": "#12161c"
+    },
+    {
+     "slug": "accent",
+     "name": "Accent (red)",
+     "color": "#d4202f"
+    },
+    {
+     "slug": "ink-2",
+     "name": "Body text",
+     "color": "#4a525e"
+    },
+    {
+     "slug": "muted",
+     "name": "Muted",
+     "color": "#6a727e"
+    },
+    {
+     "slug": "alt",
+     "name": "Alt background",
+     "color": "#f6f7f9"
+    },
+    {
+     "slug": "surface",
+     "name": "Surface",
+     "color": "#f2f3f5"
+    },
+    {
+     "slug": "inverse",
+     "name": "Dark band",
+     "color": "#0b0f14"
+    }
+   ]
+  },
+  "typography": {
+   "fontFamilies": [
+    {
+     "fontFamily": "Montserrat, sans-serif",
+     "slug": "display",
+     "name": "Display (Montserrat)"
+    },
+    {
+     "fontFamily": "'Source Sans 3', sans-serif",
+     "slug": "body",
+     "name": "Body (Source Sans)"
+    }
+   ]
+  }
+ },
+ "styles": {
+  "spacing": {
+   "blockGap": "0px"
+  },
+  "elements": {
+   "heading": {
+    "typography": {
+     "fontFamily": "var(--wp--preset--font-family--display)"
+    }
+   }
+  }
+ }
+}
